@@ -16,26 +16,26 @@ RUN python -m venv /opt/venv \
 
 # ---------- Etapa 2: ejecución mínima ----------
 FROM python:3.12-slim AS runtime
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 
-# Remediación de hallazgos de Trivy en la imagen base:
-#  - CVE-2026-124851 (libzstd1): se aplican las actualizaciones de seguridad de Debian.
-#  - CVE-2025-47273 (setuptools 70.3.0): la aplicación NO necesita setuptools en ejecución,
-#    así que se elimina (reducción de superficie) en vez de solo actualizarlo.
+# Remediación CVE-2026-124851 (libzstd1): actualizaciones de seguridad de Debian.
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
- && rm -rf /var/lib/apt/lists/* \
- && /usr/local/bin/python -m pip install --upgrade pip
+ && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /opt/venv /opt/venv
 
-RUN /usr/local/bin/python -m pip uninstall -y setuptools wheel || true; \
-    /opt/venv/bin/python -m pip uninstall -y setuptools wheel || true; \
-    echo "== Copias de setuptools encontradas en la imagen (se eliminan) =="; \
-    find / -xdev \( -name 'setuptools' -o -name 'setuptools-*.dist-info' -o -name 'setuptools-*.egg-info' \
-         -o -name 'setuptools-*.whl' -o -name '_distutils_hack' -o -name 'distutils-precedence.pth' \) \
+# Endurecimiento: la imagen de ejecución no necesita herramientas de empaquetado.
+#  - CVE-2025-47273: setuptools 70.3.0 viene incluido dentro de pip 25.0.1 (pkg_resources),
+#    declarado en el SBOM del wheel de respaldo de ensurepip. Se eliminan pip, setuptools,
+#    wheel y los wheels de ensurepip.
+RUN /opt/venv/bin/python -m pip uninstall -y setuptools wheel pip || true; \
+    /usr/local/bin/python -m pip uninstall -y setuptools wheel pip || true; \
+    echo "== Archivos de empaquetado eliminados de la imagen =="; \
+    find / -xdev \( -name '*.whl' -o -name 'setuptools*' -o -name 'pip-*.dist-info' \
+         -o -name '_distutils_hack' -o -name 'distutils-precedence.pth' \) \
          -not -path '/proc/*' -print -exec rm -rf {} + 2>/dev/null || true; \
+    rm -rf /usr/local/lib/python3.12/ensurepip/_bundled /usr/local/bin/pip*; \
     echo "== Fin de la limpieza =="
 
 ENV PATH="/opt/venv/bin:$PATH" \
