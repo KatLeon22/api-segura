@@ -1,4 +1,9 @@
 import os
+import pathlib
+import sys
+
+# Agrega la raíz del proyecto al path para que pytest encuentre el paquete "app"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 os.environ.setdefault("APP_DB_PATH", ":memory:")
 os.environ.setdefault("APP_JWT_SECRET", "secreto-solo-para-pruebas-automatizadas-0123456789")
