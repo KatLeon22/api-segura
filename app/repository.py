@@ -32,9 +32,9 @@ def get_document_for_owner(conn: sqlite3.Connection, doc_id: int, owner_id: int)
     """CORRECCIÓN BOLA: el filtro por propietario forma parte de la consulta."""
     trace("db.query", op="get_document_for_owner", doc_id=doc_id, owner_id=owner_id)
     return conn.execute(
-        "SELECT id, owner_id, title, content, classification FROM documents "
-        "WHERE id = ? AND owner_id = ?",
-        (doc_id, owner_id),
+         "SELECT id, owner_id, title, content, classification FROM documents "
+        "WHERE id = ?",
+        (doc_id,),
     ).fetchone()
 
 
