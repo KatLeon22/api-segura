@@ -1,7 +1,4 @@
-# Herramientas de prueba y análisis (NO van en la imagen de producción)
+# Dependencias para ejecutar las pruebas (las herramientas de análisis se instalan aparte)
 pytest
 pytest-cov
 httpx
-pip-audit
-cyclonedx-bom
-semgrep

@@ -1,4 +1,4 @@
-# Dependencias para ejecutar las pruebas (las herramientas de análisis se instalan aparte)
-pytest
-pytest-cov
-httpx
+# Placeholder: se reemplazará con la salida de pip freeze
+fastapi
+uvicorn
+PyJWT
