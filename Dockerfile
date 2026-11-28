@@ -3,7 +3,6 @@
 # activo y parches de seguridad, mucho menor superficie que python:3.12 completa, y compatible
 # con wheels manylinux (Alpine/musl obligaría a compilar dependencias).
 # Recomendado: fijar por digest ->  FROM python:3.12-slim@sha256:<digest>
-#   (obtener con: docker buildx imagetools inspect python:3.12-slim)
 
 # ---------- Etapa 1: construcción del entorno virtual ----------
 FROM python:3.12-slim AS builder
@@ -17,7 +16,15 @@ RUN python -m venv /opt/venv \
 # ---------- Etapa 2: ejecución mínima ----------
 FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    PATH="/opt/venv/bin:$PATH" \
+    PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# Remediación de hallazgos de Trivy en la imagen base:
+#  - CVE-2026-124851 (libzstd1): aplicar actualizaciones de seguridad de Debian
+#  - CVE-2025-47273 (setuptools 70.3.0): actualizar pip/setuptools del Python del sistema
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && /usr/local/bin/python -m pip install --upgrade pip "setuptools>=78.1.1"
+ENV PATH="/opt/venv/bin:$PATH" \
     APP_ENV=production APP_DB_PATH=/tmp/app.db
 # Usuario sin privilegios, sin shell de login y sin directorio home
 RUN groupadd --system --gid 10001 app \
