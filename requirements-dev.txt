@@ -1,0 +1,7 @@
+# Herramientas de prueba y análisis (NO van en la imagen de producción)
+pytest
+pytest-cov
+httpx
+pip-audit
+cyclonedx-bom
+semgrep

@@ -1,0 +1,35 @@
+{
+  "instructions": [
+    {
+      "cmd": "from",
+      "value": "python:latest",
+      "stage": 0
+    },
+    {
+      "cmd": "env",
+      "value": "APP_JWT_SECRET=supersecreto123",
+      "stage": 0
+    },
+    {
+      "cmd": "add",
+      "value": "https://example.com/app.tar.gz /srv/",
+      "stage": 0
+    },
+    {
+      "cmd": "copy",
+      "value": "app/ /srv/app/",
+      "stage": 0
+    },
+    {
+      "cmd": "run",
+      "value": "pip install fastapi uvicorn PyJWT",
+      "stage": 0
+    },
+    {
+      "cmd": "cmd",
+      "value": "[\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\"]",
+      "stage": 0
+    }
+  ],
+  "stages": 1
+}

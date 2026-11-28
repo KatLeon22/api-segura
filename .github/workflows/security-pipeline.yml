@@ -1,0 +1,193 @@
+# Pipeline de seguridad - API de recursos internos
+# Criterios de BLOQUEO (job en rojo, impide fusionar/liberar):
+#   B1. Falla cualquier prueba automatizada (funcionales, control de acceso y regresión).
+#   B2. Hallazgo sobre el umbral: Semgrep severidad ERROR | pip-audit vulnerabilidad conocida
+#       no exceptuada | Trivy HIGH/CRITICAL con parche disponible | ZAP regla marcada FAIL.
+#   B3. Incumplimiento de política: OPA deny (Dockerfile o dependencias) | Checkov en los
+#       controles obligatorios de infraestructura.
+# ADVERTENCIAS (se anotan con ::warning:: y quedan en el resumen, no bloquean):
+#   Semgrep WARNING/INFO, Trivy MEDIUM/LOW o sin parche, ZAP WARN, OPA warn, Checkov completo.
+#
+# Cadena de suministro (ver docs/incidente_cadena_suministro.md): permisos mínimos del token y
+# acciones de terceros que deben fijarse por SHA con scripts/pin_actions.sh antes de entregar.
+
+name: security-pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  # Verificar la versión contra los avisos de seguridad de Trivy y fijar por digest
+  TRIVY_IMAGE: aquasec/trivy:0.58.1
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable
+
+jobs:
+  pruebas:
+    name: "B1 · Pruebas automatizadas"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: pytest (bloqueante)
+        run: |
+          mkdir -p reports
+          pytest tests -v --cov=app --cov-report=term-missing \
+            --cov-report=xml:reports/coverage.xml --junitxml=reports/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reportes-pruebas, path: reports/ }
+
+  sast:
+    name: "B2 · SAST (Semgrep)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - run: pip install semgrep
+      - name: Validar reglas propias contra sus casos de prueba (bloqueante)
+        run: semgrep --test semgrep/rules
+      - name: Reporte completo (no bloqueante)
+        run: |
+          mkdir -p reports
+          semgrep scan --config p/python --config semgrep/rules \
+            --exclude vulnerable_app --exclude tests_vulnerable --exclude semgrep \
+            --json --output reports/semgrep.json --metrics=off || true
+          python - <<'EOF'
+          import json
+          r = json.load(open("reports/semgrep.json"))["results"]
+          for x in r:
+              sev = x["extra"]["severity"]
+              tipo = "error" if sev == "ERROR" else "warning"
+              print(f"::{tipo} file={x['path']},line={x['start']['line']}::[{sev}] {x['check_id']}")
+          print(f"Total hallazgos: {len(r)}")
+          EOF
+      - name: Umbral - severidad ERROR (bloqueante)
+        run: |
+          semgrep scan --config p/python --config semgrep/rules \
+            --exclude vulnerable_app --exclude tests_vulnerable --exclude semgrep \
+            --severity ERROR --error --metrics=off
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reporte-semgrep, path: reports/ }
+
+  sca:
+    name: "B2/B3 · SCA (pip-audit) + SBOM"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - name: Entorno aislado con las dependencias de ejecución
+        run: |
+          python -m venv .venv-app
+          .venv-app/bin/pip install -r requirements.txt
+          pip install pip-audit cyclonedx-bom
+      - name: SBOM CycloneDX JSON
+        run: |
+          mkdir -p reports
+          cyclonedx-py environment .venv-app/bin/python --of JSON -o reports/sbom.cdx.json
+          python scripts/deps_inventory.py requirements.in reports/sbom.cdx.json | tee reports/inventario-dependencias.txt
+      - name: pip-audit (bloqueante salvo excepciones aprobadas)
+        run: |
+          IGNORES=$(grep -Ev '^\s*(#|$)' .security/sca-exceptions.txt | awk '{printf "--ignore-vuln %s ", $1}' || true)
+          pip-audit -r requirements.txt --desc --format json -o reports/pip-audit.json $IGNORES || {
+            echo "::error::pip-audit encontró vulnerabilidades conocidas sin excepción aprobada"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reporte-sca-sbom, path: reports/ }
+
+  politicas:
+    name: "B3 · Políticas (OPA) + IaC (Checkov)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: open-policy-agent/setup-opa@v2
+        with: { version: latest }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - name: Pruebas unitarias de las políticas Rego
+        run: opa test policy -v
+      - name: Evaluar Dockerfile y dependencias (deny = bloqueo)
+        run: |
+          python scripts/dockerfile_to_json.py Dockerfile > /tmp/dockerfile.json
+          python scripts/requirements_to_json.py requirements.txt > /tmp/requirements.json
+          opa eval -f pretty -d policy -i /tmp/dockerfile.json "data.docker.warn" \
+            | sed 's/^/::warning::OPA /'
+          echo "--- docker.deny"; opa eval -f pretty -d policy -i /tmp/dockerfile.json "data.docker.deny"
+          echo "--- deps.deny";   opa eval -f pretty -d policy -i /tmp/requirements.json "data.deps.deny"
+          # --fail-defined: código de salida 1 si la consulta produce algún resultado (= hay deny)
+          FALLO=0
+          if ! opa eval --fail-defined -d policy -i /tmp/dockerfile.json "data.docker.deny[x]" > /dev/null; then
+            echo "::error::Política de contenedor incumplida"; FALLO=1; fi
+          if ! opa eval --fail-defined -d policy -i /tmp/requirements.json "data.deps.deny[x]" > /dev/null; then
+            echo "::error::Política de dependencias incumplida"; FALLO=1; fi
+          [ "$FALLO" -eq 0 ] && echo "Políticas OPA cumplidas"
+          exit $FALLO
+      - name: Checkov - controles obligatorios (bloqueante)
+        run: |
+          pip install checkov
+          mkdir -p reports
+          checkov -d infra/secure --framework terraform --compact \
+            --check CKV_AWS_24,CKV_AWS_25,CKV_AWS_260,CKV_AWS_23,CKV_AWS_3,CKV_AWS_189,CKV_AWS_7
+      - name: Checkov - análisis completo (advertencia)
+        run: |
+          checkov -d infra/secure --framework terraform --compact -o json > reports/checkov-secure-full.json \
+            || echo "::warning::Checkov completo reporta controles adicionales; ver reports/checkov-secure-full.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reporte-politicas, path: reports/ }
+
+  contenedor-y-dast:
+    name: "B2 · Imagen (Trivy) + DAST (ZAP Baseline)"
+    runs-on: ubuntu-latest
+    needs: [pruebas]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: docker build -t api-segura:${{ github.sha }} .
+      - name: Trivy - reporte completo (advertencia)
+        run: |
+          mkdir -p reports
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/out" \
+            $TRIVY_IMAGE image --format json -o /out/trivy-full.json api-segura:${{ github.sha }}
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            $TRIVY_IMAGE image --severity MEDIUM,LOW --exit-code 0 api-segura:${{ github.sha }}
+      - name: Trivy - HIGH/CRITICAL con parche (bloqueante)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            $TRIVY_IMAGE image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            api-segura:${{ github.sha }} || { echo "::error::Trivy: HIGH/CRITICAL con parche disponible"; exit 1; }
+      - name: Levantar la API (solo en el runner, 127.0.0.1)
+        run: |
+          docker run -d --name api -p 127.0.0.1:8000:8000 --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e APP_JWT_SECRET="${{ github.run_id }}-${{ github.sha }}" api-segura:${{ github.sha }}
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
+      - name: ZAP Baseline (FAIL = bloqueo, WARN = advertencia)
+        run: |
+          chmod 777 .zap
+          docker run --rm --network host -v "$PWD/.zap:/zap/wrk:rw" $ZAP_IMAGE \
+            zap-baseline.py -t http://127.0.0.1:8000 -c rules.tsv -I \
+            -J zap-report.json -r zap-report.html -w zap-report.md
+      - name: Recolectar reportes
+        if: always()
+        run: |
+          cp .zap/zap-report.* reports/ 2>/dev/null || true
+          docker logs api > reports/api-container.log 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reporte-contenedor-dast, path: reports/ }

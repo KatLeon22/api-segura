@@ -1,0 +1,18 @@
+rules:
+  - id: jwt-decode-inseguro
+    languages: [python]
+    severity: ERROR
+    message: >-
+      jwt.decode() sin lista explícita de algoritmos o con verificación de firma desactivada.
+      Permite aceptar tokens manipulados (alg=none / confusión de algoritmos).
+    metadata:
+      category: security
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      asvs: "v5.0.0-9.1.1"
+      proyecto: api-recursos
+    pattern-either:
+      - patterns:
+          - pattern: jwt.decode(...)
+          - pattern-not: jwt.decode(..., algorithms=$ALGS, ...)
+      - pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+      - pattern: 'jwt.decode(..., options={..., "verify_exp": False, ...}, ...)'

@@ -1,0 +1,7 @@
+# Ejemplo de configuración INSEGURA usada solo para demostrar la denegación de OPA.
+FROM python:latest
+ENV APP_JWT_SECRET=supersecreto123
+ADD https://example.com/app.tar.gz /srv/
+COPY app/ /srv/app/
+RUN pip install fastapi uvicorn PyJWT
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0"]

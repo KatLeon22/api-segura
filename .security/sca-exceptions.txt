@@ -1,0 +1,3 @@
+# Excepciones aprobadas de SCA (una por línea): <ID de vulnerabilidad>  <justificación, responsable, fecha de revisión>
+# Solo se agrega una excepción tras confirmar que el código vulnerable no es alcanzable o que
+# no existe parche, con fecha de caducidad. Archivo vacío = ninguna excepción.

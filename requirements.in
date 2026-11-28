@@ -1,0 +1,7 @@
+# Dependencias DIRECTAS de ejecución (inventario de primer nivel).
+# El archivo requirements.txt (versiones exactas, directas + transitivas) se genera con:
+#   python -m venv .venv && . .venv/bin/activate
+#   pip install -r requirements.in && pip freeze > requirements.txt
+fastapi
+uvicorn
+PyJWT

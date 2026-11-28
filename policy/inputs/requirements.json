@@ -1,0 +1,22 @@
+{
+  "dependencies": [
+    {
+      "name": "fastapi",
+      "op": "",
+      "version": "",
+      "line": "fastapi"
+    },
+    {
+      "name": "uvicorn",
+      "op": "",
+      "version": "",
+      "line": "uvicorn"
+    },
+    {
+      "name": "pyjwt",
+      "op": "",
+      "version": "",
+      "line": "PyJWT"
+    }
+  ]
+}

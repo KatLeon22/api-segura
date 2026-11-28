@@ -1,0 +1,6 @@
+# ⚠️ PLACEHOLDER: reemplace este archivo con la salida REAL de `pip freeze`
+# (ver requirements.in). La política policy/deps.rego exige que cada línea tenga '==',
+# así que el pipeline fallará mientras este archivo no esté fijado: es intencional.
+fastapi
+uvicorn
+PyJWT

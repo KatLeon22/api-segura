@@ -1,0 +1,31 @@
+rules:
+  - id: sql-construido-con-cadenas
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL construido con f-string, concatenación, % o .format(). Si interviene un dato del
+      cliente se produce inyección SQL. Use marcadores '?' y pase los valores como parámetros.
+    metadata:
+      category: security
+      cwe: "CWE-89: SQL Injection"
+      owasp: "A05:2025 Injection"
+      asvs: "v5.0.0-1.2.4"
+      proyecto: api-recursos
+    pattern-either:
+      - pattern: $CONN.execute(f"...", ...)
+      - pattern: $CONN.execute(f"...")
+      - pattern: $CONN.execute("..." + $X, ...)
+      - pattern: $CONN.execute("..." + $X)
+      - pattern: $CONN.execute("..." % $X, ...)
+      - pattern: $CONN.execute("..." % $X)
+      - pattern: $CONN.execute("...".format(...), ...)
+      - pattern: $CONN.execute("...".format(...))
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $Q = f"..."
+                  ...
+              - pattern-inside: |
+                  $Q = "..." + $X
+                  ...
+          - pattern: $CONN.execute($Q, ...)

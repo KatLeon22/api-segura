@@ -1,0 +1,21 @@
+rules:
+  - id: bola-consulta-documento-sin-propietario
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Consulta de lectura sobre 'documents' filtrada solo por id, sin restricción por owner_id.
+      Cualquier usuario autenticado podría leer documentos ajenos cambiando el id (BOLA/IDOR).
+      Incluya 'AND owner_id = ?' en la consulta o use repository.get_document_for_owner().
+    metadata:
+      category: security
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+      owasp: "API1:2023 Broken Object Level Authorization"
+      asvs: "v5.0.0-8.2.2"
+      proyecto: api-recursos
+    patterns:
+      - pattern-either:
+          - pattern: $CONN.execute("$SQL", ...)
+          - pattern: $CONN.execute("$SQL")
+      - metavariable-regex:
+          metavariable: $SQL
+          regex: (?is)^(?!.*owner_id).*\bselect\b.+\bfrom\s+documents\s+where\s+id\s*=\s*\?
