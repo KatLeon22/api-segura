@@ -14,8 +14,8 @@ rules:
     pattern-either:
       - pattern: $CONN.execute(f"...", ...)
       - pattern: $CONN.execute(f"...")
-      - pattern: $CONN.execute("..." + $X, ...)
-      - pattern: $CONN.execute("..." + $X)
+      - pattern: $CONN.execute($A + $B, ...)
+      - pattern: $CONN.execute($A + $B)
       - pattern: $CONN.execute("..." % $X, ...)
       - pattern: $CONN.execute("..." % $X)
       - pattern: $CONN.execute("...".format(...), ...)
@@ -26,6 +26,6 @@ rules:
                   $Q = f"..."
                   ...
               - pattern-inside: |
-                  $Q = "..." + $X
+                  $Q = $A + $B
                   ...
           - pattern: $CONN.execute($Q, ...)
