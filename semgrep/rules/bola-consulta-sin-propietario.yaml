@@ -1,27 +1,34 @@
-rules:
-  - id: bola-consulta-documento-sin-propietario
-    languages: [python]
-    severity: ERROR
-    message: >-
-      Consulta de lectura sobre 'documents' filtrada solo por id, sin restricción por owner_id.
-      Cualquier usuario autenticado podría leer documentos ajenos cambiando el id (BOLA/IDOR).
-      Incluya 'AND owner_id = ?' en la consulta o use repository.get_document_for_owner().
-    metadata:
-      category: security
-      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
-      owasp: "API1:2023 Broken Object Level Authorization"
-      asvs: "v5.0.0-8.2.2"
-      proyecto: api-recursos
-      calibracion: >-
-        v2: se evalúa el texto completo del primer argumento para cubrir consultas partidas en
-        varias cadenas literales (falso negativo detectado en la demostración del PR demo/bola).
-    patterns:
-      - pattern: $CONN.execute($SQL, ...)
-      - metavariable-regex:
-          metavariable: $SQL
-          regex: (?is)^(?!.*owner_id).*\bselect\b.+\bfrom\s+documents\b.+\bwhere\s+id\s*=\s*\?
-          
-          def vulnerable_cadenas_partidas(conn, doc_id):
+# Casos de prueba de la regla (semgrep --test semgrep/rules)
+
+
+def vulnerable(conn, doc_id):
+    # ruleid: bola-consulta-documento-sin-propietario
+    return conn.execute("SELECT id, title, content FROM documents WHERE id = ?", (doc_id,)).fetchone()
+
+
+def vulnerable_select_all(conn, doc_id):
+    # ruleid: bola-consulta-documento-sin-propietario
+    return conn.execute("select * from documents where id=?", (doc_id,)).fetchone()
+
+
+def seguro(conn, doc_id, owner_id):
+    # ok: bola-consulta-documento-sin-propietario
+    return conn.execute(
+        "SELECT id, title FROM documents WHERE id = ? AND owner_id = ?", (doc_id, owner_id)
+    ).fetchone()
+
+
+def seguro_otra_tabla(conn, user_id):
+    # ok: bola-consulta-documento-sin-propietario
+    return conn.execute("SELECT id, username FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def seguro_solo_propietario(conn, doc_id):
+    # ok: bola-consulta-documento-sin-propietario
+    return conn.execute("SELECT owner_id FROM documents WHERE id = ?", (doc_id,)).fetchone()
+
+
+def vulnerable_cadenas_partidas(conn, doc_id):
     # ruleid: bola-consulta-documento-sin-propietario
     return conn.execute(
         "SELECT id, owner_id, title, content, classification FROM documents "
