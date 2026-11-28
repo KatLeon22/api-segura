@@ -11,6 +11,14 @@ import re
 import sys
 
 
+def read_text_any(path: str) -> str:
+    """Lee UTF-8, UTF-8 con BOM o UTF-16 (PowerShell 5 guarda `pip freeze >` en UTF-16)."""
+    raw = open(path, "rb").read()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    return raw.decode("utf-8-sig")
+
+
 def norm(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
@@ -22,11 +30,9 @@ def main() -> int:
     req_in, sbom_path = sys.argv[1], sys.argv[2]
     buscar = norm(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[3] == "--buscar" else None
 
-    with open(req_in, encoding="utf-8") as fh:
-        directos = {norm(re.split(r"[<>=~!\[; ]", l.strip())[0])
-                    for l in fh if l.strip() and not l.lstrip().startswith("#")}
-    with open(sbom_path, encoding="utf-8") as fh:
-        sbom = json.load(fh)
+    directos = {norm(re.split(r"[<>=~!\[; ]", l.strip())[0])
+                for l in read_text_any(req_in).splitlines() if l.strip() and not l.lstrip().startswith("#")}
+    sbom = json.loads(read_text_any(sbom_path))
 
     comps = sbom.get("components", [])
     by_ref = {c.get("bom-ref"): c for c in comps}

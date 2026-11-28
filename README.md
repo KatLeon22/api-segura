@@ -24,25 +24,34 @@ API REST (FastAPI) con autenticación JWT, dos usuarios de prueba con rol `user`
 | `.github/workflows/security-pipeline.yml` | Pipeline con criterios de bloqueo B1-B3 | 3.5 |
 | `Dockerfile`, `.dockerignore` | Imagen multi-etapa, usuario sin privilegios | 3.6a |
 | `infra/insecure`, `infra/secure` | Terraform antes/después para Checkov | 3.6b |
-| `policy/` | Políticas Rego + pruebas + entradas permitida/denegada | 3.6c |
+| `policy/` | Políticas Rego + pruebas unitarias | 3.6c |
+| `policy_inputs/` | Entradas permitida/denegada para OPA (fuera de `policy/` para que OPA no las cargue como datos) | 3.6c |
 | `.zap/rules.tsv` | Umbral ZAP (FAIL bloquea, WARN advierte) | 3.3a, 3.5 |
 | `docs/` | Arquitectura, amenazas, requisitos, hallazgos, incidente, demo CI, indicadores | 3.1–3.7 |
 | `reports/`, `evidencias/` | Salidas generadas y capturas | todas |
 
-## Instalación
-```bash
-python3.12 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.in
-pip freeze > requirements.txt                               # fija versiones (requerido por la política OPA)
-pip install -r requirements-dev.txt
+## Instalación (Windows, PowerShell en VS Code)
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv .venv   # o: py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1          # si falla: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt -r requirements-dev.txt
+# Herramientas de análisis, cada una aislada para evitar conflictos de versiones:
+pip install pipx; pipx ensurepath     # cerrar y reabrir la terminal después
+pipx install semgrep; pipx install pip-audit; pipx install cyclonedx-bom; pipx install checkov
 ```
-Herramientas externas: Docker, [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa)
-(binario `opa`), Checkov (`pip install checkov`). Trivy y ZAP se ejecutan como contenedores.
+`requirements.txt` ya contiene las versiones fijadas (salida de `pip freeze`). Para regenerarlo:
+`pip install -r requirements.in` y `pip freeze | Out-File -Encoding utf8 requirements.txt`
+(en PowerShell 5, `>` guarda en UTF-16; los scripts lo toleran, pero UTF-8 es preferible).
+
+Herramientas externas: Docker Desktop y [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa)
+(`opa.exe` en el PATH). Trivy y ZAP se ejecutan como contenedores. `scripts/run_local.sh` se ejecuta
+desde **Git Bash** (activar el entorno con `source .venv/Scripts/activate`).
 
 ## Ejecución de la API
 ```bash
 export APP_JWT_SECRET="$(python -c 'import secrets;print(secrets.token_urlsafe(48))')"
 uvicorn app.main:app --host 127.0.0.1 --port 8000
+# PowerShell: $env:APP_JWT_SECRET = "clave-de-laboratorio-0123456789abcdef"
 # login
 curl -s -X POST localhost:8000/auth/login -H 'Content-Type: application/json' \
      -d '{"username":"alice","password":"Alice-Lab-2026!"}'

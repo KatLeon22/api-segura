@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Convierte un Dockerfile en JSON para evaluarlo con OPA (policy/docker.rego).
-Uso: python scripts/dockerfile_to_json.py Dockerfile > policy/inputs/dockerfile.json
+Uso: python scripts/dockerfile_to_json.py Dockerfile > policy_inputs/dockerfile.json
 Formato: {"instructions": [{"cmd": "from", "value": "python:3.12-slim AS builder", "stage": 0}, ...]}
 """
 import json
 import sys
+
+
+def read_text_any(path: str) -> str:
+    """Lee UTF-8, UTF-8 con BOM o UTF-16 (PowerShell 5 guarda `pip freeze >` en UTF-16)."""
+    raw = open(path, "rb").read()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+    return raw.decode("utf-8-sig")
 
 
 def parse(text: str) -> dict:
@@ -27,5 +35,4 @@ def parse(text: str) -> dict:
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "Dockerfile"
-    with open(path, encoding="utf-8") as fh:
-        print(json.dumps(parse(fh.read()), indent=2, ensure_ascii=False))
+    print(json.dumps(parse(read_text_any(path)), indent=2, ensure_ascii=False))

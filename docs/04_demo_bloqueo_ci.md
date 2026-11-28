@@ -5,15 +5,18 @@ La rúbrica exige dos ejecuciones ligadas a commits identificables. Secuencia re
 
 | # | Commit (mensaje sugerido) | Qué contiene | Resultado esperado del pipeline |
 |---|---|---|---|
-| 1 | `chore: proyecto inicial con dependencias sin fijar` | Repositorio tal como se entrega, con `requirements.txt` placeholder (sin `==`) | ❌ **Bloqueado** por B3: `deps.deny` "Dependencia sin versión fija" (job *Políticas*) |
-| 2 | `fix(deps): fijar versiones con pip freeze` | `requirements.txt` generado con `pip freeze` | Debe avanzar B3 de dependencias. Si pip-audit encuentra CVE reales, quedará bloqueado por B2: documentar y actualizar la versión |
-| 3 | `feat: atajo de lectura de documentos por id` (regresión deliberada en rama `demo/bola`) | En `app/repository.py::get_document_for_owner` cambiar la consulta a `WHERE id = ?` y quitar `owner_id` de los parámetros | ❌ **Bloqueado** por B1 (`test_02`, `test_def01_*` fallan) y B2 (regla Semgrep BOLA, severidad ERROR) |
-| 4 | `revert: restaurar filtro por propietario` | Revertir el cambio (`git revert <sha3>`) | ✅ Todas las verificaciones completas |
+| 1 | `chore: proyecto inicial` | Repositorio tal como se entrega | ✅ Todas las verificaciones (si algo falla, es un hallazgo real: documentarlo y corregirlo) |
+| 2 | `feat: atajo de lectura de documentos por id` (regresión deliberada en rama `demo/bola`) | En `app/repository.py::get_document_for_owner` la consulta queda `WHERE id = ?` sin `owner_id` | ❌ **Bloqueado** por B1 (`test_02`, `test_def01_*` fallan) y B2 (regla Semgrep BOLA, severidad ERROR) |
+| 3 | `revert: restaurar filtro por propietario` | `git revert` del commit 2 | ✅ Todas las verificaciones completas |
+
+Evidencia adicional ya obtenida en el repositorio de pruebas anterior (puede citarse como ejecuciones previas):
+bloqueo por B3 (`deps.deny`: dependencias sin versión fija) y bloqueo por Trivy (CVE-2026-124851 en
+libzstd1 y CVE-2025-47273 en setuptools), ambos corregidos después.
 
 Comando para la regresión del paso 3:
 ```bash
 git switch -c demo/bola
-python - <<'EOF'
+python - <<'EOF'   # ejecutar en Git Bash
 import re, pathlib
 p = pathlib.Path("app/repository.py"); s = p.read_text()
 s = s.replace('"WHERE id = ? AND owner_id = ?",\n        (doc_id, owner_id),', '"WHERE id = ?",\n        (doc_id,),')

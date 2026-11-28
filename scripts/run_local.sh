@@ -46,16 +46,16 @@ sca() {
 
 politicas() {
   echo "== 3.6c OPA"
-  python scripts/dockerfile_to_json.py Dockerfile > policy/inputs/dockerfile.json
-  python scripts/dockerfile_to_json.py policy/inputs/Dockerfile.inseguro > policy/inputs/dockerfile_inseguro.json
-  python scripts/requirements_to_json.py requirements.txt > policy/inputs/requirements.json
+  python scripts/dockerfile_to_json.py Dockerfile > policy_inputs/dockerfile.json
+  python scripts/dockerfile_to_json.py policy_inputs/Dockerfile.inseguro > policy_inputs/dockerfile_inseguro.json
+  python scripts/requirements_to_json.py requirements.txt > policy_inputs/requirements.json
   opa test policy -v | tee reports/opa-test.txt
   for f in dockerfile dockerfile_inseguro; do
-    echo "--- $f"; opa eval -f pretty -d policy -i policy/inputs/$f.json "data.docker.deny"
-    opa eval --fail-defined -d policy -i policy/inputs/$f.json "data.docker.deny[x]" >/dev/null
+    echo "--- $f"; opa eval -f pretty -d policy -i policy_inputs/$f.json "data.docker.deny"
+    opa eval --fail-defined -d policy -i policy_inputs/$f.json "data.docker.deny[x]" >/dev/null
     echo "código de salida (0=permitido, 1=denegado): $?"
   done | tee reports/opa-eval.txt
-  opa eval -f pretty -d policy -i policy/inputs/requirements.json "data.deps.deny" | tee -a reports/opa-eval.txt
+  opa eval -f pretty -d policy -i policy_inputs/requirements.json "data.deps.deny" | tee -a reports/opa-eval.txt
 }
 
 iac() {

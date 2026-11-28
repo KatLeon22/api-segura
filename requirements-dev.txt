@@ -1,4 +1,4 @@
-# Dependencias para ejecutar las pruebas (las herramientas de análisis se instalan aparte)
+# Dependencias para ejecutar las pruebas (las herramientas de análisis se instalan aparte con pipx)
 pytest
 pytest-cov
 httpx

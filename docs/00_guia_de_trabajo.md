@@ -5,8 +5,8 @@ las pruebas, las reglas y la configuración; **los reportes y capturas los gener
 
 | Paso | Qué hacer | Evidencia (guardar en `evidencias/<apartado>/`) | Rúbrica |
 |---|---|---|---|
-| 0 | Crear repo en GitHub, `git init`, primer push (pipeline debe fallar por dependencias sin fijar — ver docs/04) | Captura de Actions ❌ + SHA | 3.5 |
-| 1 | Instalar, `pip freeze > requirements.txt`, commit y push | Captura de Actions + SHA | 3.5 |
+| 0 | Crear repo en GitHub, `git init`, primer push | Captura de Actions + SHA | 3.5 |
+| 1 | Instalar (README, sección Windows) | — | — |
 | 2 | Exportar diagrama de docs/01 | Imagen del diagrama | 3.1 (10) |
 | 3 | `bash scripts/run_local.sh pruebas` | `reports/pytest.txt`, `traza.txt`, `antes-exploits.txt`, cobertura | 3.3b, 3.3c, 3.4 |
 | 4 | `bash scripts/run_local.sh sast` | `semgrep-test-reglas.txt` (reglas probadas), `semgrep-vulnerable.txt` (detecta), `semgrep.json` (corregida) | 3.2a-b |

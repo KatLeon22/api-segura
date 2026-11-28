@@ -32,17 +32,32 @@
     },
     {
       "cmd": "env",
-      "value": "PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1  PATH=\"/opt/venv/bin:$PATH\"  APP_ENV=production APP_DB_PATH=/tmp/app.db",
+      "value": "PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1  PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1",
       "stage": 1
     },
     {
       "cmd": "run",
-      "value": "groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app",
+      "value": "apt-get update  && apt-get upgrade -y --no-install-recommends  && rm -rf /var/lib/apt/lists/*  && /usr/local/bin/python -m pip install --upgrade pip",
       "stage": 1
     },
     {
       "cmd": "copy",
       "value": "--from=builder /opt/venv /opt/venv",
+      "stage": 1
+    },
+    {
+      "cmd": "run",
+      "value": "/usr/local/bin/python -m pip uninstall -y setuptools wheel || true;  /opt/venv/bin/python -m pip uninstall -y setuptools wheel || true;  echo \"== Copias de setuptools encontradas en la imagen (se eliminan) ==\";  find / -xdev \\( -name 'setuptools' -o -name 'setuptools-*.dist-info' -o -name 'setuptools-*.egg-info'  -o -name 'setuptools-*.whl' -o -name '_distutils_hack' -o -name 'distutils-precedence.pth' \\)  -not -path '/proc/*' -print -exec rm -rf {} + 2>/dev/null || true;  echo \"== Fin de la limpieza ==\"",
+      "stage": 1
+    },
+    {
+      "cmd": "env",
+      "value": "PATH=\"/opt/venv/bin:$PATH\"  APP_ENV=production APP_DB_PATH=/tmp/app.db",
+      "stage": 1
+    },
+    {
+      "cmd": "run",
+      "value": "groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app",
       "stage": 1
     },
     {
