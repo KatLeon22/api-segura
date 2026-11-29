@@ -1,0 +1,14 @@
+﻿{"ts": 1795909718.013, "request_id": "traza0001", "event": "http.request.start", "method": "GET", "path": "/documents/1"}
+{"ts": 1795909718.015, "request_id": "traza0001", "event": "authn.result", "ok": true, "user_id": 2, "role": "user"}
+{"ts": 1795909718.015, "request_id": "traza0001", "event": "db.query", "op": "get_document_for_owner", "doc_id": 1, "owner_id": 2}
+{"ts": 1795909718.015, "request_id": "traza0001", "event": "authz.decision", "action": "read_document", "user_id": 2, "doc_id": 1, "allowed": false}
+{"ts": 1795909718.015, "request_id": "traza0001", "event": "http.request.end", "status": 404}
+.
+============================== warnings summary ===============================
+tests/test_tracing.py::test_recorrido_de_solicitud_denegada
+  C:\Users\kater\OneDrive\Desktop\Tarea\api-segura\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 2.44s
+

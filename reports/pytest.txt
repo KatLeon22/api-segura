@@ -1,0 +1,40 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kater\OneDrive\Desktop\Tarea\api-segura\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\kater\OneDrive\Desktop\Tarea\api-segura
+configfile: pytest.ini
+plugins: anyio-4.16.0, cov-7.1.0
+collecting ... collected 19 items
+
+tests/test_access_control.py::test_01_acceso_legitimo_a_recurso_propio PASSED [  5%]
+tests/test_access_control.py::test_02_denegacion_de_recurso_ajeno_BOLA PASSED [ 10%]
+tests/test_access_control.py::test_03_solicitud_sin_autenticacion PASSED [ 15%]
+tests/test_access_control.py::test_04_validacion_de_entrada_inesperada PASSED [ 21%]
+tests/test_access_control.py::test_05_restriccion_por_rol PASSED         [ 26%]
+tests/test_access_control.py::test_06_regla_de_negocio_eliminacion PASSED [ 31%]
+tests/test_access_control.py::test_07_cabeceras_de_seguridad PASSED      [ 36%]
+tests/test_regression.py::test_def01_negativa_enumeracion_de_ids_no_expone_documentos_ajenos PASSED [ 42%]
+tests/test_regression.py::test_def01_positiva_propietario_conserva_acceso PASSED [ 47%]
+tests/test_regression.py::test_def02_negativa_cargas_de_inyeccion_rechazadas PASSED [ 52%]
+tests/test_regression.py::test_def02_negativa_defensa_en_profundidad_capa_datos PASSED [ 57%]
+tests/test_regression.py::test_def02_positiva_busqueda_legitima PASSED   [ 63%]
+tests/test_tracing.py::test_recorrido_de_solicitud_denegada PASSED       [ 68%]
+tests/test_unit_capas.py::test_hash_no_reversible_y_verificable PASSED   [ 73%]
+tests/test_unit_capas.py::test_token_rechaza_algoritmo_none PASSED       [ 78%]
+tests/test_unit_capas.py::test_token_valido_contiene_claims_obligatorios PASSED [ 84%]
+tests/test_unit_capas.py::test_repositorio_acota_por_propietario PASSED  [ 89%]
+tests/test_unit_capas.py::test_repositorio_busqueda_parametrizada PASSED [ 94%]
+tests/test_unit_capas.py::test_authz_eliminacion PASSED                  [100%]
+
+============================== warnings summary ===============================
+tests/test_access_control.py::test_01_acceso_legitimo_a_recurso_propio
+  C:\Users\kater\OneDrive\Desktop\Tarea\api-segura\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_access_control.py::test_03_solicitud_sin_autenticacion
+  C:\Users\kater\OneDrive\Desktop\Tarea\api-segura\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 16 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 19 passed, 2 warnings in 20.72s =======================
+
